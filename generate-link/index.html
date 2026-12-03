@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Generate Calendar Link</title>
+    <link rel="icon" href="../favicon.ico">
+    <link rel="canonical" href="https://calendar.gozarproductions.com/generate-link/">
+    <style>
+        * { box-sizing: border-box; }
+        body { margin: 0; padding: 24px; background: #f5f5f5; font-family: system-ui, sans-serif; }
+        main { width: 100%; max-width: 600px; min-width: 0; margin: 0 auto; padding: 24px; background: white; border-radius: 10px; box-shadow: 0 2px 8px rgba(0,0,0,.15); }
+        h1 { margin-top: 0; text-align: center; }
+        label { display: block; margin-top: 20px; margin-bottom: 8px; font-weight: 600; }
+        p { line-height: 1.5; }
+        #sourceHelp, #subscriptionHelp { color: #666; font-size: 0.9rem; }
+        input, textarea, button { width: 100%; padding: 12px; border: 1px solid #aaa; border-radius: 4px; font: inherit; }
+        input, textarea { background: white; color: #111; min-width: 0; }
+        textarea { resize: vertical; background: #eee; }
+        button { margin-top: 16px; background: #eee; color: #111; cursor: pointer; }
+        button:hover { background: #ddd; }
+        :focus-visible { outline: 2px solid #2457a7; outline-offset: 3px; }
+        #status { color: #666; }
+        .note { margin-top: 12px; text-align: center; color: #666; }
+        [hidden] { display: none; }
+        @media (max-width: 480px), (max-height: 480px) {
+            body { padding: 16px; }
+            main { padding: 20px; }
+            h1 { font-size: 1.6rem; }
+            .note { font-size: 0.9rem; line-height: 1.4; padding: 0 8px; }
+        }
+    </style>
+</head>
+<body>
+    <main>
+        <h1>Generate Calendar Link</h1>
+        <p>Share a public Google Calendar in each visitor’s local time zone.</p>
+        <form id="generator">
+            <label for="source">Calendar ID or embed URL</label>
+            <input id="source" required aria-describedby="sourceHelp" placeholder="your_calendar@group.calendar.google.com">
+            <p id="sourceHelp">In Google Calendar on a computer, open <strong>Settings → Settings for my calendars → your calendar</strong>. Under Access permissions for events, enable <strong>Make available to public</strong>. Under <strong>Integrate calendar</strong>, copy the <strong>Calendar ID</strong> or the <strong>Public URL to this calendar</strong>.</p>
+            <label for="subscription">Public subscription URL (optional)</label>
+            <input id="subscription" type="url" aria-describedby="subscriptionHelp" placeholder="https://calendar.google.com/calendar/…">
+            <p id="subscriptionHelp">Leave blank to exclude the subscription link. Under <strong>Integrate calendar</strong>, copy the <strong>Public address in iCal format</strong> for calendar apps. Anyone with your generated link can see this URL.</p>
+            <button type="submit">Generate Link</button>
+        </form>
+        <p id="status" role="status" aria-live="polite"></p>
+        <section id="result" hidden>
+            <label for="generatedLink">Generated share URL</label>
+            <textarea id="generatedLink" readonly rows="4"></textarea>
+            <button id="copy" type="button">Copy Link</button>
+            <p><a id="preview">Open calendar</a></p>
+        </section>
+        <p class="note"><a id="home" href="../">Learn More</a></p>
+    </main>
+    <script src="../calendar-links.js"></script>
+    <script>
+        const home = new URL(location.href);
+        home.pathname = home.pathname.replace(/\/generate-link(?:\/index\.html|\/)?$/, "/");
+        home.search = "";
+        home.hash = "";
+        document.getElementById("home").href = home.href;
+        const result = document.getElementById("result");
+        const status = document.getElementById("status");
+        const output = document.getElementById("generatedLink");
+        document.getElementById("generator").addEventListener("input", () => {
+            result.hidden = true;
+            status.textContent = "";
+        });
+        document.getElementById("generator").addEventListener("submit", event => {
+            event.preventDefault();
+            result.hidden = true;
+            try {
+                const calendar = CalendarLinks.calendarURL(document.getElementById("source").value);
+                const subscription = CalendarLinks.subscriptionURL(document.getElementById("subscription").value);
+                const share = new URL(home);
+                share.searchParams.set("src", calendar.href);
+                if (subscription) share.searchParams.set("subscribe", subscription.href);
+                output.value = share.href;
+                document.getElementById("preview").href = share.href;
+                result.hidden = false;
+                status.textContent = "Link generated.";
+            } catch (error) { status.textContent = error.message; }
+        });
+        document.getElementById("copy").addEventListener("click", async () => {
+            try {
+                await navigator.clipboard.writeText(output.value);
+                status.textContent = "Copied to clipboard.";
+            } catch {
+                output.focus();
+                output.select();
+                status.textContent = "Copy is unavailable. The URL is selected; copy it manually.";
+            }
+        });
+    </script>
+</body>
+</html>

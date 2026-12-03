@@ -125,7 +125,7 @@
 
 		<p>Have you ever wanted to share a Google Calendar with people in different time zones without making everyone convert the event times themselves? This page makes that easy.</p>
 
-        <p>Simply provide the <code>src</code> value from any public Google Calendar embed link, and this viewer will automatically display the calendar using <strong>the visitor's own local time zone</strong>. Whether someone is in Arizona, New York, London, Tokyo, Sydney, or anywhere else in the world, Google Calendar will display the events in their local time.</p>
+        <p>Simply provide the <code>src</code> value from any public Google Calendar embed link (or the Calendar ID), and this viewer will automatically display the calendar using <strong>the visitor's own local time zone</strong>. Whether someone is in Arizona, New York, London, Tokyo, Sydney, or anywhere else in the world, Google Calendar will display the events in their local time.</p>
 
         <p>This tool is perfect for:</p>
 
@@ -142,23 +142,13 @@
 
         <p>No Google account is required to view the calendar, and visitors do not need to add the calendar to their own Google Calendar.</p>
 
-		<h2>How to Use</h2>
+        <h2>How to Use</h2>
 
-		<p>Just copy and paste the <code>src</code> attribute from the embed link of your public Google Calendar after a <code>?</code> in the URL like this:</p>
+		<p>Go to the <a href="generate-link/">/generate-link</a> page to generate a shareable link.</p>
 
-		<p><code>?src=your_calendar@group.calendar.google.com</code></p>
-
-		<p>You can also provide an entire Google Calendar embed URL:</p>
-
-		<p><code>?src=https://calendar.google.com/calendar/embed?src=...</code></p>
-
-		<p>So the final link would be like this:</p>
-
-		<p><code>https://calendar.gozarproductions.com/?src=your_calendar@group.calendar.google.com</code></p>
-
-		<p>or</p>
-
-		<p><code>https://calendar.gozarproductions.com/?src=https://calendar.google.com/calendar/embed?src=...</code></p>
+        <p>The instructions will guide you on what to enter and where to find it.</p>
+        
+        <p>After generating the link, click the button to copy it, and then send it to others!</p>
 
         <p>When someone opens your generated link, the calendar is automatically displayed in <strong>their own local time zone</strong>, making it easy to share schedules with people anywhere in the world.</p>
 	</div>
@@ -170,9 +160,10 @@
 
 	<div class="note hidden" id="note"></div>
 
-    <div class="note hidden" id="learnMoreLink"><a href="/">Click here</a> to learn more</div>
+    <div class="note hidden" id="learnMoreLink"><a href="./">Click here</a> to learn more</div>
 </div>
 
+<script src="calendar-links.js"></script>
 <script>
 	const params = new URLSearchParams(location.search);
     const srcParam = params.get("src");
@@ -183,40 +174,39 @@
     const githubLink = document.getElementById("githubLink");
     const learnMoreLink = document.getElementById("learnMoreLink");
 
-    if (!srcParam) {
-        throw new Error("Missing src");
-    }
-
-    instructions.classList.add("hidden");
-    githubLink.classList.add("hidden");
-    iframe.classList.remove("hidden");
-    note.classList.remove("hidden");
-    learnMoreLink.classList.remove("hidden");
-
-
-    const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
-
-    let calendarURL;
-
-    if (srcParam.startsWith("http")) {
-        calendarURL = new URL(srcParam);
-
-        calendarURL.searchParams.set("ctz", timezone);
-
-        if (!calendarURL.pathname.includes("/embed")) {
-            calendarURL.pathname = "/calendar/embed";
+    if (srcParam) {
+        try {
+            const calendarURL = CalendarLinks.calendarURL(srcParam);
+            const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+            calendarURL.searchParams.set("ctz", timezone);
+            calendarURL.searchParams.set("mode", "MONTH");
+            iframe.title = "Google Calendar in your local time zone";
+            iframe.src = calendarURL.href;
+            instructions.classList.add("hidden");
+            githubLink.classList.add("hidden");
+            iframe.classList.remove("hidden");
+            note.classList.remove("hidden");
+            learnMoreLink.classList.remove("hidden");
+            note.textContent = `*Displaying events in the local timezone for ${timezone}`;
+            try {
+                const subscription = CalendarLinks.subscriptionURL(params.get("subscribe") || "");
+                if (subscription) {
+                    const link = document.createElement("a");
+                    link.href = subscription.href;
+                    link.textContent = "Subscribe to this calendar";
+                    link.style.fontStyle = "normal";
+                    note.append(document.createElement("br"), link);
+                }
+            } catch {
+                note.append(document.createElement("br"), "The subscription link is invalid and was omitted.");
+            }
+        } catch (error) {
+            const message = document.createElement("p");
+            message.setAttribute("role", "alert");
+            message.textContent = error.message;
+            instructions.prepend(message);
         }
-    } else {
-        calendarURL = new URL("https://calendar.google.com/calendar/embed");
-
-        calendarURL.searchParams.set("src", srcParam);
-        calendarURL.searchParams.set("ctz", timezone);
     }
-
-    calendarURL.searchParams.set("mode", "MONTH");
-
-    iframe.src = calendarURL.toString();
-    note.textContent = `*Displaying events in the local timezone for ${timezone}`;
 </script>
 
 </body>
