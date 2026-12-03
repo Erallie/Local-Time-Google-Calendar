@@ -160,6 +160,8 @@
 
 	<div class="note hidden" id="note"></div>
 
+    <div class="note hidden" id="subscribeLink"></div>
+
     <div class="note hidden" id="learnMoreLink"><a href="./">Click here</a> to learn more</div>
 </div>
 
@@ -172,6 +174,7 @@
     const iframe = document.getElementById("calendar");
     const note = document.getElementById("note");
     const githubLink = document.getElementById("githubLink");
+    const subscribeLink = document.getElementById("subscribeLink");
     const learnMoreLink = document.getElementById("learnMoreLink");
 
     if (srcParam) {
@@ -195,10 +198,12 @@
                     link.href = subscription.href;
                     link.textContent = "Subscribe to this calendar";
                     link.style.fontStyle = "normal";
-                    note.append(document.createElement("br"), link);
+                    subscribeLink.replaceChildren(link);
+                    subscribeLink.classList.remove("hidden");
                 }
             } catch {
-                note.append(document.createElement("br"), "The subscription link is invalid and was omitted.");
+                subscribeLink.textContent = "The subscription link is invalid and was omitted.";
+                subscribeLink.classList.remove("hidden");
             }
         } catch (error) {
             const message = document.createElement("p");
